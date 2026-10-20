@@ -4,7 +4,7 @@
 #   make install         build, sign and (re)install into /Applications
 #   make bump            increment the build number before a release
 #   make upgrade         update SpoofDPI to the latest release and reinstall the app
-#   make update-core CORE_VERSION=1.5.4 refresh the embedded SpoofDPI binary
+#   make update-core CORE_VERSION=1.5.5 refresh the embedded SpoofDPI binary
 
 # macOS ships GNU Make 3.81 (no .SHELLFLAGS): multi-command recipes start with $(STRICT)
 SHELL  := /bin/bash

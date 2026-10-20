@@ -4,7 +4,7 @@
 
 A simple **macOS** menu-bar app that bypasses Deep Packet Inspection (DPI) so blocked or throttled sites (e.g. **YouTube**) work normally again. It is a thin GUI around the [SpoofDPI](https://github.com/xvzc/SpoofDPI) proxy by [@xvzc](https://github.com/xvzc).
 
-> This is a personal fork of [SpoofDPIApp/SpoofDPI-App](https://github.com/SpoofDPIApp/SpoofDPI-App), updated to SpoofDPI **1.5.4**, trimmed to **Apple Silicon only**, without Firebase analytics, and built locally with ad-hoc signing.
+> This is a personal fork of [SpoofDPIApp/SpoofDPI-App](https://github.com/SpoofDPIApp/SpoofDPI-App), updated to SpoofDPI **1.5.5**, trimmed to **Apple Silicon only**, without Firebase analytics, and built locally with ad-hoc signing.
 
 ## How it works
 
@@ -61,7 +61,7 @@ The app checks the latest SpoofDPI release every 3 days (and via *Check for Upda
 ```sh
 make upgrade                         # latest core → rebuild → reinstall into /Applications
 make check-core                      # just check (exit 1 if a newer release exists)
-make update-core CORE_VERSION=1.5.4  # pin a specific version, without installing
+make update-core CORE_VERSION=1.5.5  # pin a specific version, without installing
 ```
 
 This updates `SpoofDPI App/Other/Binaries/spoofdpi-arm` and `Constants.libraryVersion`. Check the upstream changelog for CLI changes — the app always passes `--no-tui --auto-configure-network` (see `Constants.libraryDefaultParameters`).
@@ -117,7 +117,6 @@ https = { skip = false }
 | --- | --- |
 | Stuck at *Initialization…* | SpoofDPI exits on invalid or duplicated flags. Run the binary by hand (below) to see the error. |
 | Stuck at *Initialization…* with `fake-count` | Fake packets need pcap/BPF (root); the app runs unprivileged. Don't use `fake-count`. |
-| App says active but sites are not proxied (`scutil --proxy` shows no `ProxyAutoConfigEnable : 1`) | SpoofDPI 1.5.4 fails to set the PAC proxy when the network service name contains spaces (e.g. `USB 10/100/1000 LAN`). Rename it: `networksetup -renamenetworkservice "USB 10/100/1000 LAN" "USB-LAN"`. |
 | Site blocked even through the proxy | Often DNS poisoning by the router/ISP resolver (`dig blocked-site.com` returns `127.0.0.1` or a wrong IP). Use `dns.mode = "https"`. |
 | `curl` fails but the browser works | Some ISPs reset by SNI; the browser's larger ClientHello may pass where curl's does not. Test in the browser. |
 | No internet after a crash | `make proxy-reset` |
