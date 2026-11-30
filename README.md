@@ -4,7 +4,7 @@
 
 A simple **macOS** menu-bar app that bypasses Deep Packet Inspection (DPI) so blocked or throttled sites (e.g. **YouTube**) work normally again. It is a thin GUI around the [SpoofDPI](https://github.com/xvzc/SpoofDPI) proxy by [@xvzc](https://github.com/xvzc).
 
-> This is a personal fork of [SpoofDPIApp/SpoofDPI-App](https://github.com/SpoofDPIApp/SpoofDPI-App), updated to SpoofDPI **1.5.5**, trimmed to **Apple Silicon only**, without Firebase analytics, and built locally with ad-hoc signing.
+> This is a personal fork of [SpoofDPIApp/SpoofDPI-App](https://github.com/SpoofDPIApp/SpoofDPI-App), updated to SpoofDPI **1.6.0**, trimmed to **Apple Silicon only**, without Firebase analytics, and built locally with ad-hoc signing.
 
 ## How it works
 
@@ -61,7 +61,7 @@ The app checks the latest SpoofDPI release every 3 days (and via *Check for Upda
 ```sh
 make upgrade                         # latest core → rebuild → reinstall into /Applications
 make check-core                      # just check (exit 1 if a newer release exists)
-make update-core CORE_VERSION=1.5.5  # pin a specific version, without installing
+make update-core CORE_VERSION=1.6.0  # pin a specific version, without installing
 ```
 
 This updates `SpoofDPI App/Other/Binaries/spoofdpi-arm` and `Constants.libraryVersion`. Check the upstream changelog for CLI changes — the app always passes `--no-tui --auto-configure-network` (see `Constants.libraryDefaultParameters`).

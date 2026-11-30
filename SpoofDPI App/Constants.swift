@@ -16,7 +16,7 @@ enum Constants {
     
     static let libraryProcessName = "spoofdpi-arm"
     static let libraryLatestReleaseURL = URL(string: "https://api.github.com/repos/xvzc/SpoofDPI/releases/latest")!
-    static let libraryVersion = "1.5.5"
+    static let libraryVersion = "1.6.0"
     // Since 1.x the system proxy is opt-in and a TUI is shown by default
     static let libraryDefaultParameters = "--no-tui --auto-configure-network"
     // One of the paths SpoofDPI loads automatically
