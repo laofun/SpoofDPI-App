@@ -4,7 +4,7 @@
 
 A simple **macOS** menu-bar app that bypasses Deep Packet Inspection (DPI) so blocked or throttled sites (e.g. **YouTube**) work normally again. It is a thin GUI around the [SpoofDPI](https://github.com/xvzc/SpoofDPI) proxy by [@xvzc](https://github.com/xvzc).
 
-> This is a personal fork of [SpoofDPIApp/SpoofDPI-App](https://github.com/SpoofDPIApp/SpoofDPI-App), updated to SpoofDPI **1.6.0**, trimmed to **Apple Silicon only**, without Firebase analytics, and built locally with ad-hoc signing.
+> This is a personal fork of [SpoofDPIApp/SpoofDPI-App](https://github.com/SpoofDPIApp/SpoofDPI-App), updated to SpoofDPI **1.8.2**, trimmed to **Apple Silicon only**, without Firebase analytics, and built locally with ad-hoc signing.
 
 ## How it works
 
@@ -61,7 +61,7 @@ The app checks the latest SpoofDPI release every 3 days (and via *Check for Upda
 ```sh
 make upgrade                         # latest core → rebuild → reinstall into /Applications
 make check-core                      # just check (exit 1 if a newer release exists)
-make update-core CORE_VERSION=1.6.0  # pin a specific version, without installing
+make update-core CORE_VERSION=1.8.2  # pin a specific version, without installing
 ```
 
 This updates `SpoofDPI App/Other/Binaries/spoofdpi-arm` and `Constants.libraryVersion`. Check the upstream changelog for CLI changes — the app always passes `--no-tui --auto-configure-network` (see `Constants.libraryDefaultParameters`).
@@ -81,9 +81,9 @@ This updates `SpoofDPI App/Other/Binaries/spoofdpi-arm` and `Constants.libraryVe
 The gear button → *SpoofDPI launch parameters* accepts extra SpoofDPI flags, appended after the defaults (`--no-tui --auto-configure-network`, no need to type them). Examples:
 
 ```
---dns-mode https --dns-cache          # good default when the ISP poisons DNS
---https-disorder
---https-split-mode chunk --https-chunk-size 1
+--dns-mode https                      # good default when the ISP poisons DNS
+--desync-tls-disorder
+--desync-tls-split-mode chunk:1
 ```
 
 Run `"SpoofDPI App/Other/Binaries/spoofdpi-arm" --help` or see the [SpoofDPI docs](https://spoofdpi.xvzc.dev) for all options.
@@ -93,33 +93,61 @@ Run `"SpoofDPI App/Other/Binaries/spoofdpi-arm" --help` or see the [SpoofDPI doc
 Flags apply to every site. To bypass only the blocked domains and leave everything else untouched, use a TOML config: gear button → **Edit Config File…** opens (and creates) `~/.config/spoofdpi/spoofdpi.toml`, which SpoofDPI loads automatically. Keep the launch parameters field **empty** — flags override the global values in the file. Toggle *DPI protection* off and on after editing.
 
 ```toml
-# Other sites: behave as if SpoofDPI were not there
+# Optional: set false on IPv4-only networks to skip AAAA lookups
+ipv6 = false
+
+# Other sites (and Tailscale MagicDNS *.ts.net / *.local): behave as if SpoofDPI were not there
 [dns]
 mode = "system"
 
-[https]
+[desync.tls]
 skip = true
 
-# Blocked domains only: DNS over HTTPS + default SNI split
-[[rules]]
-name = "blocked-site"
+# Blocked domains only: DNS over HTTPS + TLS ClientHello split
+[[dns.rules]]
+name = "blocked-domains"
 priority = 50
 match = { domains = ["blocked-site.com", "*.blocked-site.com"] }
-dns = { mode = "https", cache = true }
-https = { skip = false }
+mode = "https"
+
+[[desync.tls.rules]]
+name = "blocked-domains"
+priority = 50
+match = { domains = ["blocked-site.com", "*.blocked-site.com"] }
+skip = false
+split-mode = "first-byte"
 ```
 
-`dns.cache` is worth keeping on: a DoH lookup takes ~200 ms, cached entries are instant and expire with the record's TTL (it is ignored in `system` mode).
+Since SpoofDPI 1.7, DNS answers are always cached (`dns.cache` is ignored), `[https]` was renamed to `[desync.tls]`, and per-domain rules live under `[[dns.rules]]`, `[[desync.tls.rules]]`, etc.
+
+### Running alongside Tailscale
+
+- Keep `[dns] mode = "system"` globally so MagicDNS (`*.ts.net`, `*.local`) continues to use Tailscale's resolver. If you switch global DNS to `https`, add `mode = "system"` rules for `*.ts.net`, `*.local`, and private ranges.
+- Turn off *DPI protection* while using a Tailscale exit node (traffic is already tunnelled through the exit node and no longer hits your local ISP's DPI).
+- After switching networks or toggling an exit node, toggle *DPI protection* off and on so SpoofDPI re-detects the default route.
 
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 | --- | --- |
 | Stuck at *Initialization…* | SpoofDPI exits on invalid or duplicated flags. Run the binary by hand (below) to see the error. |
-| Stuck at *Initialization…* with `fake-count` | Fake packets need pcap/BPF (root); the app runs unprivileged. Don't use `fake-count`. |
+| Stuck at *Initialization…* with `fake-preflight` | Fake packets need pcap/BPF (root); the app runs unprivileged. Don't use `fake-preflight`. |
 | Site blocked even through the proxy | Often DNS poisoning by the router/ISP resolver (`dig blocked-site.com` returns `127.0.0.1` or a wrong IP). Use `dns.mode = "https"`. |
-| `curl` fails but the browser works | Some ISPs reset by SNI; the browser's larger ClientHello may pass where curl's does not. Test in the browser. |
+| `RST` / unstable connection with default `sni` split | Some ISPs still reset `split-mode = "sni"`. Test alternatives with `spoofdpi livetest` (below); `first-byte` is lightweight and often 5/5 where `sni` fails. |
+| `curl` fails with `403` on Cloudflare sites | `403` means TLS passed DPI and Cloudflare challenged `curl`'s User-Agent. Test in the browser. |
+| `WRN no usable IPv6 route` at startup | Harmless on IPv4-only networks; setting `ipv6 = false` in `spoofdpi.toml` skips AAAA queries (the startup egress probe still logs the warning). |
 | No internet after a crash | `make proxy-reset` |
+
+Compare unprivileged split modes directly with SpoofDPI's built-in `livetest` (skip fake-packet flags since the app runs without root):
+
+```sh
+B="/Applications/SpoofDPI App.app/Contents/Resources/spoofdpi-arm"
+"$B" livetest --host blocked-site.com --dns-mode https --repeat 5 \
+  --add "--desync-tls-split-mode sni --desync-tls-disorder" \
+  --add "--desync-tls-split-mode first-byte" \
+  --add "--desync-tls-split-mode chunk:2" \
+  --add "--desync-tls-split-mode random"
+```
 
 Test a configuration on a spare port without touching the system proxy:
 
